@@ -68,12 +68,16 @@ public class AuthHandlerHttpModule : IHttpModule
 				return;
 			}
 
-			var identityEmail = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("email"))?.Value?.ToLower();
+			var identityEmail = (
+				identityToken.Claims.FirstOrDefault(x => x.Type.Equals("email", StringComparison.OrdinalIgnoreCase))?.Value
+				?? identityToken.Claims.FirstOrDefault(x => x.Type.Equals("preferred_username", StringComparison.OrdinalIgnoreCase))?.Value
+				?? identityToken.Claims.FirstOrDefault(x => x.Type.Equals("upn", StringComparison.OrdinalIgnoreCase))?.Value
+			)?.ToLower();
 
 			// This should never happen, but we check anyway.
-			if (identityEmail is null)
+			if (string.IsNullOrWhiteSpace(identityEmail))
 			{
-				log.Error("User tried to authenticate but no email claim was found in the identity token.");
+				log.Error("User tried to authenticate but no email, preferred_username, or upn claim was found in the identity token.");
 				return;
 			}
 
@@ -81,16 +85,9 @@ public class AuthHandlerHttpModule : IHttpModule
 
 			if (!existsInDB)
 			{
-				var identityName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("name"))?.Value;
-				var identityGivenName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("given_name"))?.Value;
-				var identityFamilyName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("family_name"))?.Value;
-
-				// This should never happen, but we check anyway.
-				if (identityName is null)
-				{
-					log.Error("User tried to authenticate but no name claim was found in the identity token.");
-					return;
-				}
+				var identityName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("name", StringComparison.OrdinalIgnoreCase))?.Value ?? identityEmail;
+				var identityGivenName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("given_name", StringComparison.OrdinalIgnoreCase))?.Value;
+				var identityFamilyName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("family_name", StringComparison.OrdinalIgnoreCase))?.Value;
 
 				var newUser = new SiteUser(siteSettings)
 				{
@@ -147,7 +144,7 @@ public class AuthHandlerHttpModule : IHttpModule
 		catch (Exception e)
 		{
 			log.Error("Issue in the AuthHandlerHttpModule:", e);
-			throw;
+			Global.OidcService?.ClearSession();
 		}
 	}
 

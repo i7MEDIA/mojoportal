@@ -212,6 +212,9 @@ public static class AppConfig
 		public string ClientId => ConfigHelper.GetStringProperty("OAuth:ClientId", null);
 		public string ClientSecret => ConfigHelper.GetStringProperty("OAuth:ClientSecret", null);
 		public bool ManageRoles => ConfigHelper.GetBoolProperty("OAuth:ManageRoles", true);
+		public string Scopes => ConfigHelper.GetStringProperty("OAuth:Scopes", "openid profile email offline_access");
+		public bool ValidateIssuer => ConfigHelper.GetBoolProperty("OAuth:ValidateIssuer", true);
+		public bool ValidateEndpoints => ConfigHelper.GetBoolProperty("OAuth:ValidateEndpoints", false);
 
 		public bool Configured =>
 			!string.IsNullOrWhiteSpace(Authority) &&
