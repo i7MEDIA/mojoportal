@@ -60,7 +60,7 @@ public sealed class UserRegisteredHandlerProviderManager
 	{
 		lock (_lock)
 		{
-			if (_providerCollection is null)
+			if (_providerCollection is not null)
 			{
 				return;
 			}
