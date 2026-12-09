@@ -2889,26 +2889,36 @@ namespace mojoPortal.Business
 				{
 					if (siteSettings.AutoCreateLdapUserOnFirstLogin)
 					{
-						userCreatedForLdap = new SiteUser(siteSettings);
+						string displayName = ((user.FirstName.Length > 0) && (user.LastName.Length > 0))
+							? $"{user.FirstName} {user.LastName}".Trim()
+							: user.CommonName?.Trim() ?? string.Empty;
 
-						if ((user.FirstName.Length > 0) && (user.LastName.Length > 0))
+						string email = user.Email?.Trim() ?? string.Empty;
+
+						if (
+							string.IsNullOrWhiteSpace(loginId) ||
+							string.IsNullOrWhiteSpace(displayName) ||
+							string.IsNullOrWhiteSpace(email) ||
+							!RegexHelper.IsValidEmailAddressSyntax(email)
+						)
 						{
-							userCreatedForLdap.name = user.FirstName + " " + user.LastName;
-						}
-						else
-						{
-							userCreatedForLdap.name = user.CommonName;
+							log.Warn($"Skipping auto-creation of LDAP user '{loginId}': missing or invalid required attributes (Name='{displayName}', Email='{email}').");
+							return string.Empty;
 						}
 
-						userCreatedForLdap.LoginName = loginId;
-						userCreatedForLdap.email = user.Email;
-						// This password would be used during pre-LDAP fallback authentication, or if the site 
-						// was changed back from LDAP to standard db authentication, so we need to populate 
-						// it with something strong and unguessable.
-						userCreatedForLdap.Password = CreateRandomPassword(12, string.Empty);
+						userCreatedForLdap = new SiteUser(siteSettings)
+						{
+							name = displayName,
+							LoginName = loginId,
+							email = email,
+							// This password would be used during pre-LDAP fallback authentication, or if the site 
+							// was changed back from LDAP to standard db authentication, so we need to populate 
+							// it with something strong and unguessable.
+							Password = CreateRandomPassword(12, string.Empty)
+						};
 						userCreatedForLdap.Save();
 						//NewsletterHelper.ClaimExistingSubscriptions(u);
-						return user.CommonName;
+						return displayName;
 					}
 					else
 					{

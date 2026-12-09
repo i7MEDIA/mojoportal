@@ -36,7 +36,11 @@ public static class PageUrlService
 		{
 			var overrideLink = Overrides.LoginLink.Trim();
 
-			if (Overrides.LoginLinkProcessor is not null)
+			if (Overrides.LoginLinkWithReturnUrlProcessor is not null)
+			{
+				overrideLink = Overrides.LoginLinkWithReturnUrlProcessor(overrideLink, returnUrl).Trim();
+			}
+			else if (Overrides.LoginLinkProcessor is not null)
 			{
 				overrideLink = Overrides.LoginLinkProcessor(overrideLink).Trim();
 			}
@@ -235,6 +239,7 @@ public static class PageUrlService
 	{
 		public string? LoginLink { get; set; } = null;
 		public Func<string, string>? LoginLinkProcessor { get; set; } = null;
+		public Func<string, string?, string>? LoginLinkWithReturnUrlProcessor { get; set; } = null;
 		public string? ExternalLoginCallbackLink { get; set; } = null;
 		public Func<string, string>? ExternalLoginCallbackLinkProcessor { get; set; } = null;
 		public string? LoginRedirectLink { get; set; } = null;

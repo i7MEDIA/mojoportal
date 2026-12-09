@@ -330,7 +330,7 @@ public class mojoRoleProvider : RoleProvider
 					select o
 				).ToList();
 
-				if (rolesToRemove.Any() || rolesToAdd.Any())
+				if (user.UserId > -1 && (rolesToRemove.Any() || rolesToAdd.Any()))
 				{
 					var siteRoles = Role.GetBySite(siteSettings.SiteId);
 
@@ -371,7 +371,7 @@ public class mojoRoleProvider : RoleProvider
 
 			var roleStr = roles.ToString();
 
-			if (WebConfigSettings.PreEncryptRolesForCookie)
+			if (WebConfigSettings.PreEncryptRolesForCookie && user.UserId > -1)
 			{
 				if (string.IsNullOrWhiteSpace(user.PasswordSalt))
 				{
@@ -442,22 +442,25 @@ public class mojoRoleProvider : RoleProvider
 				{
 					var user = new SiteUser(siteSettings, HttpContext.Current.User.Identity.Name);
 
-					roles = SiteUtils.Decrypt(roles);
-
-					if (!roles.Contains(user.PasswordSalt))
+					if (user.UserId > -1 && !string.IsNullOrWhiteSpace(user.PasswordSalt))
 					{
-						HttpContext.Current.Response.Cookies.Add(new HttpCookie(roleCookieName, string.Empty)
+						roles = SiteUtils.Decrypt(roles);
+
+						if (!roles.Contains(user.PasswordSalt))
 						{
-							Expires = DateTime.Now.AddDays(-30),
-							Path = "/"
-						}); // Adding cookie with same name and expired date removes the cookie from the client
+							HttpContext.Current.Response.Cookies.Add(new HttpCookie(roleCookieName, string.Empty)
+							{
+								Expires = DateTime.Now.AddDays(-30),
+								Path = "/"
+							}); // Adding cookie with same name and expired date removes the cookie from the client
 
-						HttpContext.Current.Response.Redirect("~/Logoff.aspx");
+							HttpContext.Current.Response.Redirect("~/Logoff.aspx");
 
-						return [];
+							return [];
+						}
+
+						roles = roles.Replace(user.PasswordSalt, string.Empty);
 					}
-
-					roles = roles.Replace(user.PasswordSalt, string.Empty);
 				}
 				catch (CryptographicException)
 				{ }

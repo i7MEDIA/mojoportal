@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using log4net;
+using Microsoft.IdentityModel.JsonWebTokens;
 using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
 using mojoPortal.Business.WebHelpers.UserRegisteredHandlers;
@@ -68,38 +69,44 @@ public class AuthHandlerHttpModule : IHttpModule
 				return;
 			}
 
-			var identityEmail = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("email"))?.Value?.ToLower();
+			var identityEmail = GetFirstNonEmptyClaim(identityToken, "email", "preferred_username", "upn")?.ToLowerInvariant();
 
 			// This should never happen, but we check anyway.
-			if (identityEmail is null)
+			if (string.IsNullOrWhiteSpace(identityEmail) || !RegexHelper.IsValidEmailAddressSyntax(identityEmail))
 			{
-				log.Error("User tried to authenticate but no email claim was found in the identity token.");
+				log.Error("User tried to authenticate but no valid email claim was found in the identity token.");
 				return;
 			}
 
-			var existsInDB = SiteUser.EmailExistsInDB(siteSettings.SiteId, identityEmail);
+			var siteUser = SiteUser.GetByEmail(siteSettings, identityEmail);
 
-			if (!existsInDB)
+			if (siteUser is null || siteUser.UserId == -1)
 			{
-				var identityName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("name"))?.Value;
-				var identityGivenName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("given_name"))?.Value;
-				var identityFamilyName = identityToken.Claims.FirstOrDefault(x => x.Type.Equals("family_name"))?.Value;
+				var identityGivenName = GetFirstNonEmptyClaim(identityToken, "given_name") ?? string.Empty;
+				var identityFamilyName = GetFirstNonEmptyClaim(identityToken, "family_name") ?? string.Empty;
+				var fullName = $"{identityGivenName} {identityFamilyName}".Trim();
 
-				// This should never happen, but we check anyway.
-				if (identityName is null)
+				var identityName = GetFirstNonEmptyClaim(identityToken, "name")
+					?? (!string.IsNullOrWhiteSpace(fullName) ? fullName : identityEmail);
+
+				var loginName = SiteUser.LoginExistsInDB(siteSettings.SiteId, identityEmail)
+					? SiteUtils.SuggestLoginNameFromEmail(siteSettings.SiteId, identityEmail)
+					: identityEmail;
+
+				if (string.IsNullOrWhiteSpace(identityName) || string.IsNullOrWhiteSpace(loginName))
 				{
-					log.Error("User tried to authenticate but no name claim was found in the identity token.");
+					log.Error($"Skipping OIDC user creation for '{identityEmail}': missing required name or login.");
 					return;
 				}
 
 				var newUser = new SiteUser(siteSettings)
 				{
 					Name = identityName,
-					LoginName = identityEmail,
+					LoginName = loginName,
 					Email = identityEmail,
 					Password = SiteUser.CreateRandomPassword(7, WebConfigSettings.PasswordGeneratorChars),
-					FirstName = identityGivenName ?? string.Empty,
-					LastName = identityFamilyName ?? string.Empty,
+					FirstName = identityGivenName,
+					LastName = identityFamilyName,
 				};
 
 				if (Membership.Provider is mojoMembershipProvider membershipProvider)
@@ -114,9 +121,14 @@ public class AuthHandlerHttpModule : IHttpModule
 				var userRegisteredEventArgs = new UserRegisteredEventArgs(newUser);
 
 				OnUserRegistered(userRegisteredEventArgs);
+
+				siteUser = newUser;
 			}
 
-			var siteUser = new SiteUser(siteSettings, identityEmail);
+			if (siteUser.UserId <= -1)
+			{
+				return;
+			}
 
 			//Copied logic from SiteLogin.cs  Since we will skip them if we use NTLM
 			if (siteUser.UserId > -1 && siteSettings.AllowUserSkins && siteUser.Skin.Length > 0)
@@ -142,13 +154,31 @@ public class AuthHandlerHttpModule : IHttpModule
 			//	log.Error(SiteUtils.GetIP4Address(), ex);
 			//}
 
-			app.Context.User = new mojoPrincipal(identityEmail);
+			app.Context.User = new mojoPrincipal(siteUser.LoginName);
 		}
 		catch (Exception e)
 		{
 			log.Error("Issue in the AuthHandlerHttpModule:", e);
-			throw;
+			Global.OidcService?.ClearSession();
 		}
+	}
+
+
+	private static string? GetFirstNonEmptyClaim(JsonWebToken token, params string[] claimTypes)
+	{
+		foreach (var type in claimTypes)
+		{
+			var value = token.Claims
+				.FirstOrDefault(x => x.Type.Equals(type, StringComparison.OrdinalIgnoreCase))
+				?.Value;
+
+			if (!string.IsNullOrWhiteSpace(value))
+			{
+				return value.Trim();
+			}
+		}
+
+		return null;
 	}
 
 

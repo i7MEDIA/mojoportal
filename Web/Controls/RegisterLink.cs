@@ -56,6 +56,11 @@ public class RegisterLink : WebControl
 
 		var registrationLink = GetRegistrationLink(siteSettings);
 
+		if (string.IsNullOrWhiteSpace(registrationLink))
+		{
+			return;
+		}
+
 		if (UseLeftSeparator)
 		{
 			writer.Write("""<span class="accent">|</span>""");

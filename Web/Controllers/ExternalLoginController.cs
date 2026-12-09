@@ -13,29 +13,53 @@ public class ExternalLoginController : Controller
 {
 	private static readonly ILog _Log = LogManager.GetLogger(typeof(ExternalLoginController));
 
+	public async Task<ActionResult> Login(string? returnUrl = null)
+	{
+		var loginUrl = await Global.OidcService.GetLoginUrlAsync(returnUrl);
+
+		return Redirect(loginUrl);
+	}
+
+
 	public async Task<ActionResult> Callback(
 		[FromUri]
-		string iss,
-		string code,
+		string? iss,
+		string? code,
+		string? state = null,
 		string? error = null,
 		string? error_description = null,
 		string? returnurl = null
 	)
 	{
-		if (error is not null)
+		if (!string.IsNullOrWhiteSpace(error) || string.IsNullOrWhiteSpace(code))
 		{
-			// handle error
+			var errorIncident = Guid.NewGuid();
+			var description = error_description ?? error ?? "No authorization code was returned by the identity provider.";
+
+			_Log.Error($"(Incident {errorIncident}) Identity provider returned an error: {description}");
+
+			return RedirectToAction(
+				"Error",
+				"ExternalLogin",
+				new
+				{
+					IncidentNumber = errorIncident,
+					Title = error ?? "External Login Error",
+					Message = description,
+				}
+			);
 		}
 
-		var (success, errorTitle, errorMessage) = await Global.OidcService.GetTokensByCodeAsync(iss, code);
+		var (success, errorTitle, errorMessage, stateReturnUrl) = await Global.OidcService.GetTokensByCodeAsync(iss ?? string.Empty, code!, state);
 
 		if (success)
 		{
 			var link = PageUrlService.GetLoginRedirectLink();
+			var targetReturnUrl = !string.IsNullOrWhiteSpace(stateReturnUrl) ? stateReturnUrl : returnurl;
 
-			if (!string.IsNullOrWhiteSpace(returnurl) && Url.IsLocalUrl(returnurl))
+			if (!string.IsNullOrWhiteSpace(targetReturnUrl) && Url.IsLocalUrl(targetReturnUrl))
 			{
-				link = returnurl;
+				link = targetReturnUrl!;
 			}
 
 			return Redirect(link);

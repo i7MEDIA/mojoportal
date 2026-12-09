@@ -9,12 +9,20 @@ using System.Threading.Tasks;
 namespace mojoPortal.Web.Security;
 public class JsonWebKeyCache
 {
+	private static readonly HttpClient _httpClient = new();
 	private Dictionary<string, JsonWebKey> _Keys = [];
 	private DiscoveryCache _discoveryCache;
 
 	public JsonWebKeyCache(DiscoveryCache? discoveryCache = null)
 	{
-		_discoveryCache = discoveryCache ?? new DiscoveryCache(AppConfig.OAuth.Authority);
+		_discoveryCache = discoveryCache ?? new DiscoveryCache(
+			AppConfig.OAuth.Authority,
+			new DiscoveryPolicy
+			{
+				ValidateIssuerName = AppConfig.OAuth.ValidateIssuer,
+				ValidateEndpoints = AppConfig.OAuth.ValidateEndpoints,
+			}
+		);
 	}
 
 	public IEnumerable<JsonWebKey> Keys => _Keys.Select(x => x.Value);
@@ -34,8 +42,13 @@ public class JsonWebKeyCache
 	private async Task<IEnumerable<JsonWebKey>> GetJsonWebKeys()
 	{
 		var disco = await _discoveryCache.GetAsync();
-		var client = new HttpClient();
-		var webKeySet = await client.GetJsonWebKeySetAsync(disco.JwksUri);
+
+		if (disco.IsError || string.IsNullOrWhiteSpace(disco.JwksUri))
+		{
+			return [];
+		}
+
+		var webKeySet = await _httpClient.GetJsonWebKeySetAsync(disco.JwksUri);
 
 		return webKeySet?.KeySet?.Keys.Select(k => k.ToJsonWebKey()) ?? [];
 	}
