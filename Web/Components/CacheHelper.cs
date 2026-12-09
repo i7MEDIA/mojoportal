@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Data;
@@ -30,6 +31,8 @@ public static class CacheHelper
 {
 	private static readonly ILog log = LogManager.GetLogger(typeof(CacheHelper));
 	private static readonly bool debugLog = log.IsDebugEnabled;
+	private static readonly ConcurrentDictionary<string, object> siteSettingsLocks = new();
+	private const string SiteSettingsLoadFailedKey = "SiteSettingsLoadFailed";
 
 	public static void SetClientCaching(HttpContext context, DateTime lastModified)
 	{
@@ -372,11 +375,20 @@ public static class CacheHelper
 			return siteSettings;
 		}
 
+		if (HttpContext.Current.Items.Contains(SiteSettingsLoadFailedKey))
+		{
+			return null;
+		}
+
 		siteSettings = GetSiteSettingsFromCache();
 
 		if (siteSettings is not null)
 		{
 			HttpContext.Current.Items["SiteSettings"] = siteSettings;
+		}
+		else
+		{
+			HttpContext.Current.Items[SiteSettingsLoadFailedKey] = true;
 		}
 
 		return siteSettings;
@@ -417,19 +429,23 @@ public static class CacheHelper
 
 		cachekey = Invariant($"SiteSettings_{siteId}");
 
-		var expiration = DateTime.Now.AddSeconds(WebConfigSettings.SiteSettingsCacheDurationInSeconds);
-
 		try
 		{
-			var siteSettings = CacheManager.Cache.Get(cachekey, expiration, () =>
+			// Fast path: return cached entry without acquiring a lock
+			if (CacheManager.Cache.GetObject(cachekey) is SiteSettings cached)
 			{
-				// This is the anonymous function which gets called if the data is not in the cache.
-				// This method is executed and whatever is returned, is added to the cache with the passed in expiry time.
-				var site = LoadSiteSettings();
-				return site;
-			});
+				return cached;
+			}
 
-			return siteSettings;
+			var keyLock = siteSettingsLocks.GetOrAdd(cachekey, _ => new object());
+			lock (keyLock)
+			{
+				var expiration = DateTime.Now.AddSeconds(WebConfigSettings.SiteSettingsCacheDurationInSeconds);
+
+				// CacheProvider.Get re-checks the cache before calling LoadSiteSettings(),
+				// so threads waiting on the lock reuse the first thread's result.
+				return CacheManager.Cache.Get(cachekey, expiration, LoadSiteSettings);
+			}
 		}
 		catch (Exception ex)
 		{
