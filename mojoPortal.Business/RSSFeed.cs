@@ -145,7 +145,7 @@ namespace mojoPortal.Business
 
         private void GetRssFeed(int itemId)
         {
-            IDataReader reader = DBRssFeed.GetRssFeed(itemId);
+            using IDataReader reader = DBRssFeed.GetRssFeed(itemId);
 
             if (reader.Read())
             {
@@ -170,8 +170,6 @@ namespace mojoPortal.Business
                 this.lastModUtc = Convert.ToDateTime(reader["LastModUtc"]);
 
             }
-
-            reader.Close();
 
         }
 
