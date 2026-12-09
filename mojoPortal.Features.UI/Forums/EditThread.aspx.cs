@@ -126,7 +126,7 @@ namespace mojoPortal.Web.ForumUI
 		private void PopulateControls()
 		{
 			var forum = new Forum(forumThread.ForumId);
-			txtSubject.Text = forumThread.Subject.RemoveMarkup();
+			txtSubject.Text = forumThread.Subject.RemoveMarkup(decodeAmpersands: true);
 			txtSortOrder.Text = forumThread.SortOrder.ToInvariantString();
 			txtPageTitleOverride.Text = forumThread.PageTitleOverride;
 			chkIsLocked.Checked = forumThread.IsLocked;

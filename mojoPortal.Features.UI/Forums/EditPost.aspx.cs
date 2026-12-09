@@ -211,7 +211,7 @@ namespace mojoPortal.Web.ForumUI
 
 				if ((forum != null) && (thread != null))
 				{
-					Title = SiteUtils.FormatPageTitle(siteSettings, $"{forum.Title} - {thread.Subject.RemoveMarkup()}");
+					Title = SiteUtils.FormatPageTitle(siteSettings, $"{forum.Title} - {thread.Subject.RemoveMarkup(decodeAmpersands: true)}");
 				}
 
 				if (forumId == -1)

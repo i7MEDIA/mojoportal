@@ -244,10 +244,10 @@ public partial class ManageUsers : NonCmsBasePage
 
 			//spnTitle.InnerText = Resource.ManageUsersTitleLabel + " " + siteUser.Name;
 
-			txtName.Text = siteUser.Name.RemoveMarkup();
-			txtLoginName.Text = siteUser.LoginName.RemoveMarkup();
-			txtFirstName.Text = siteUser.FirstName.RemoveMarkup();
-			txtLastName.Text = siteUser.LastName.RemoveMarkup();
+			txtName.Text = siteUser.Name.RemoveMarkup(decodeAmpersands: true);
+			txtLoginName.Text = siteUser.LoginName.RemoveMarkup(decodeAmpersands: true);
+			txtFirstName.Text = siteUser.FirstName.RemoveMarkup(decodeAmpersands: true);
+			txtLastName.Text = siteUser.LastName.RemoveMarkup(decodeAmpersands: true);
 			// lnkAvatarUpload.ClientClick = "return GB_showPage('" + Page.Server.HtmlEncode(string.Format(CultureInfo.InvariantCulture, Resource.UploadAvatarForUserFormat, siteUser.Name)) + "', this.href, GBCallback)";
 			txtEmail.Text = siteUser.Email;
 			txtOpenIDURI.Text = siteUser.OpenIdUri;

@@ -173,7 +173,7 @@ public static class SecurityHelper
 		{
 			if (removeMarkupOnFailure)
 			{
-				return $"<span style=\"color: #ff0000;\">{errorHeader}</span><br />{HttpUtility.HtmlEncode(html.RemoveMarkup())}";
+				return $"<span style=\"color: #ff0000;\">{errorHeader}</span><br />{HttpUtility.HtmlEncode(html.RemoveMarkup(decodeAmpersands: true))}";
 			}
 			else
 			{
@@ -251,7 +251,7 @@ public static class SecurityHelper
 	{
 		text = text.Trim();
 
-		if (text.RemoveMarkup() != text)
+		if (text.RemoveMarkup(decodeAmpersands: true) != text)
 		{
 			return true;
 		}
