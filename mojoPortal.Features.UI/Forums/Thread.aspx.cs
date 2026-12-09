@@ -90,11 +90,11 @@ namespace mojoPortal.Web.ForumUI
 
 			if (ForumConfiguration.UsePageNameInThreadTitle)
 			{
-				Title = SiteUtils.FormatPageTitle(siteSettings, CurrentPage.PageName + " - " + FormatTitle(thread).RemoveMarkup());
+				Title = SiteUtils.FormatPageTitle(siteSettings, CurrentPage.PageName + " - " + FormatTitle(thread).RemoveMarkup(decodeAmpersands: true));
 			}
 			else
 			{
-				Title = SiteUtils.FormatPageTitle(siteSettings, FormatTitle(thread).RemoveMarkup());
+				Title = SiteUtils.FormatPageTitle(siteSettings, FormatTitle(thread).RemoveMarkup(decodeAmpersands: true));
 			}
 
 			if (thread.PageTitleOverride.Length > 0)

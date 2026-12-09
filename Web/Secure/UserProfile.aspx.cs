@@ -129,9 +129,9 @@ public partial class UserProfile : NonCmsBasePage
 				setting.SetValue(siteUser.TimeZoneId);
 			}
 
-			txtName.Text = siteUser.Name.RemoveMarkup();
+			txtName.Text = siteUser.Name.RemoveMarkup(decodeAmpersands: true);
 			txtName.Enabled = siteSettings.AllowUserFullNameChange;
-			lblLoginName.Text = siteUser.LoginName.RemoveMarkup();
+			lblLoginName.Text = siteUser.LoginName.RemoveMarkup(decodeAmpersands: true);
 			txtEmail.Text = siteUser.Email;
 			lblOpenID.Text = siteUser.OpenIdUri;
 			txtPasswordQuestion.Text = siteUser.PasswordQuestion;

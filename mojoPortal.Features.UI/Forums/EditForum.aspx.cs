@@ -155,7 +155,7 @@ public partial class ForumEdit : NonCmsBasePage
 
 		this.lblCreatedDate.Text = forum.CreatedDate.AddHours(timeOffset).ToString();
 		edContent.Text = forum.Description;
-		this.txtTitle.Text = forum.Title.RemoveMarkup();
+		this.txtTitle.Text = forum.Title.RemoveMarkup(decodeAmpersands: true);
 		this.chkIsActive.Checked = forum.IsActive;
 		//this.chkAllowAnonymousPosts.Checked = forum.AllowAnonymousPosts;
 		this.chkIsModerated.Checked = forum.IsModerated;
@@ -195,7 +195,7 @@ public partial class ForumEdit : NonCmsBasePage
 
 		forum.ModuleId = moduleId;
 		forum.Description = edContent.Text;
-		forum.Title = txtTitle.Text.RemoveMarkup();
+		forum.Title = txtTitle.Text.RemoveMarkup(decodeAmpersands: true);
 		forum.IsActive = this.chkIsActive.Checked;
 		//forum.AllowAnonymousPosts = this.chkAllowAnonymousPosts.Checked;
 		forum.IsModerated = this.chkIsModerated.Checked;

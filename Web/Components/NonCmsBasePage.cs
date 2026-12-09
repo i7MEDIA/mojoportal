@@ -33,7 +33,7 @@ public class NonCmsBasePage : mojoBasePage
 
 
 	// Ensure that all entered content is properly handled.
-	// HTML Encoding for normal fields.
+	// Strip markup from normal fields while preserving plain-text ampersands (encoded on display).
 	// HTML Sanitization for textarea fields if the author isn't an Admin, otherwise anything goes.
 	private void EncodeTextboxControls(Control parent)
 	{
@@ -55,7 +55,7 @@ public class NonCmsBasePage : mojoBasePage
 				}
 				else
 				{
-					textbox.Text = textbox.Text.RemoveMarkup();
+					textbox.Text = textbox.Text.RemoveMarkup(decodeAmpersands: true);
 				}
 			}
 

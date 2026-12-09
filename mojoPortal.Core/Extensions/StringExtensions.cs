@@ -281,16 +281,24 @@ public static class StringExtensions
 		return sb.ToString().Trim();
 	}
 
-	public static string RemoveMarkup(this string value)
+	public static string RemoveMarkup(this string value, bool decodeAmpersands = false)
 	{
 		if (string.IsNullOrWhiteSpace(value))
 		{
 			return value;
 		}
 
-		return _markupRemover
+		var result = _markupRemover
 			.Sanitize(value)
+			.Replace("&nbsp;", " ")
 			.RemoveMultipleSpaces();
+
+		if (decodeAmpersands)
+		{
+			result = result.Replace("&amp;", "&");
+		}
+
+		return result;
 	}
 
 	public static string SanitizeMarkup(this string value) =>
