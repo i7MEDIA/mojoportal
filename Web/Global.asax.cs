@@ -143,11 +143,20 @@ public class Global : HttpApplication
 
 	protected void Application_BeginRequest(object sender, EventArgs e)
 	{
+		var app = (HttpApplication)sender;
+		if (HasSuspiciousRequestPath(app?.Context?.Request))
+		{
+			log.Warn($"Rejected suspicious request path: {app.Context.Request.RawUrl}");
+			app.Context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+			app.Context.Response.SuppressContent = true;
+			app.CompleteRequest();
+			return;
+		}
+
 		//fixes issue with form action property being set to empty value when default document is used
 		//https://www.mojoportal.com/Forums/Thread.aspx?pageid=5&t=15168~1
 		//https://learn.microsoft.com/en-us/aspnet/whitepapers/aspnet4/breaking-changes#0.1__Toc256770154
 		//https://stackoverflow.com/questions/7228344/postback-doesnt-work-with-aspx-page-as-default-document
-		var app = (HttpApplication)sender;
 		if (app.Context.Request.Url.LocalPath.EndsWith("/"))
 		{
 			app.Context.RewritePath(
@@ -657,6 +666,61 @@ public class Global : HttpApplication
 				Application.UnLock();
 			}
 		}
+	}
+
+	/// <summary>
+	/// Checks raw and decoded request path segments for characters or encoded sequences
+	/// that could break out of ASP.NET dynamic compilation directives.
+	/// </summary>
+	private static bool HasSuspiciousRequestPath(HttpRequest request)
+	{
+		if (request == null)
+		{
+			return false;
+		}
+
+		string rawPath = request.RawUrl ?? string.Empty;
+		int queryIndex = rawPath.IndexOf('?');
+		if (queryIndex >= 0)
+		{
+			rawPath = rawPath.Substring(0, queryIndex);
+		}
+
+		return ContainsUnsafePathChars(rawPath)
+			|| ContainsUnsafePathChars(request.Path)
+			|| ContainsUnsafePathChars(request.PathInfo);
+	}
+
+	/// <summary>
+	/// Returns true if the path value contains quotes, line breaks, null bytes,
+	/// Unicode line separators, or their common percent-encoded forms.
+	/// </summary>
+	private static bool ContainsUnsafePathChars(string value)
+	{
+		if (string.IsNullOrEmpty(value))
+		{
+			return false;
+		}
+
+		foreach (char c in value)
+		{
+			if (c == '"' || c == '\r' || c == '\n' || c == '\0'
+				|| c == '\u0085' || c == '\u2028' || c == '\u2029')
+			{
+				return true;
+			}
+		}
+
+		if (value.IndexOf("%22", StringComparison.OrdinalIgnoreCase) >= 0
+			|| value.IndexOf("%2522", StringComparison.OrdinalIgnoreCase) >= 0
+			|| value.IndexOf("%0d", StringComparison.OrdinalIgnoreCase) >= 0
+			|| value.IndexOf("%0a", StringComparison.OrdinalIgnoreCase) >= 0
+			|| value.IndexOf("%00", StringComparison.OrdinalIgnoreCase) >= 0)
+		{
+			return true;
+		}
+
+		return false;
 	}
 
 	#endregion
