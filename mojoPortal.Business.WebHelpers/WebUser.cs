@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Web;
 using mojoPortal.Core.Configuration;
+using mojoPortal.Core.Helpers;
 
 namespace mojoPortal.Business.WebHelpers;
 
@@ -14,7 +15,8 @@ public static class WebUser
 			return false;
 		}
 
-		if (role.Contains("All Users"))
+		string trimmedRole = role.Trim();
+		if (string.Equals(trimmedRole, "All Users", StringComparison.OrdinalIgnoreCase))
 		{
 			return true;
 		}
@@ -29,7 +31,7 @@ public static class WebUser
 			return true;
 		}
 
-		return HttpContext.Current.User.IsInRole(role);
+		return HttpContext.Current.User.IsInRole(trimmedRole);
 	}
 
 
@@ -45,7 +47,8 @@ public static class WebUser
 			return false;
 		}
 
-		if (roles.Contains("All Users;"))
+		var parsedRoles = RoleStringHelper.Parse(roles);
+		if (parsedRoles.Contains("All Users"))
 		{
 			return true;
 		}
@@ -55,18 +58,14 @@ public static class WebUser
 			return false;
 		}
 
-		foreach (string role in roles.Split([';']))
+		foreach (string role in parsedRoles.Roles)
 		{
-			if (role.IndexOf("All Users") > -1)
-			{
-				return true;
-			}
-
-			if (IsInRole(role))
+			if (HttpContext.Current.User.IsInRole(role))
 			{
 				return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -83,9 +82,12 @@ public static class WebUser
 			return false;
 		}
 
-		if (roles.Contains("All Users"))
+		foreach (object item in roles)
 		{
-			return true;
+			if (item is string role && string.Equals(role.Trim(), "All Users", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
 		}
 
 		if (!isAuthenticated())
@@ -93,18 +95,14 @@ public static class WebUser
 			return false;
 		}
 
-		foreach (string role in roles)
+		foreach (object item in roles)
 		{
-			if (role.Contains("All Users"))
-			{
-				return true;
-			}
-
-			if (IsInRole(role))
+			if (item is string role && !string.IsNullOrWhiteSpace(role) && HttpContext.Current.User.IsInRole(role.Trim()))
 			{
 				return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -242,7 +240,7 @@ public static class WebUser
 			return false;
 		}
 
-		if (IsAdmin || IsContentAdmin)
+		if (IsAdmin)
 		{
 			return true;
 		}
@@ -250,14 +248,20 @@ public static class WebUser
 		var module = new Module(moduleId, pageId);
 		var pageSettings = new PageSettings(siteId, module.PageId);
 
-		if (pageSettings is null)
+		if (pageSettings.PageId < 0)
 		{
 			return false;
 		}
 
-		if (pageSettings.PageId < 0)
+		if (IsContentAdmin || IsSiteEditor())
 		{
-			return false;
+			if (RoleStringHelper.Parse(pageSettings.EditRoles).IsOnlyRole("Admins")
+				|| RoleStringHelper.Parse(module.AuthorizedEditRoles).IsOnlyRole("Admins"))
+			{
+				return false;
+			}
+
+			return true;
 		}
 
 		if (IsInRoles(pageSettings.EditRoles) || IsInRoles(module.AuthorizedEditRoles))
@@ -299,6 +303,10 @@ public static class WebUser
 	public static bool CanUpload()
 	{
 		var siteSettings = (SiteSettings)HttpContext.Current?.Items["SiteSettings"];
+		if (siteSettings is null)
+		{
+			return IsAdminOrContentAdmin;
+		}
 
 		return IsAdminOrContentAdmin
 			|| IsSiteEditor()

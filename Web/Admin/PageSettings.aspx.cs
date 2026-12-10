@@ -3,6 +3,7 @@ using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
 using mojoPortal.Business.WebHelpers.PageEventHandlers;
 using mojoPortal.Core.Extensions;
+using mojoPortal.Core.Helpers;
 using mojoPortal.Web.Framework;
 using mojoPortal.Web.UI;
 using Resources;
@@ -140,7 +141,7 @@ namespace mojoPortal.Web.AdminUI
 					pageId = -1; // in case url was manipulated with an invlaid page id
 				}
 
-				if (pageSettings.EditRoles == "Admins;")
+				if (RoleStringHelper.Parse(pageSettings.EditRoles).IsOnlyRole("Admins"))
 				{
 					if (!WebUser.IsAdmin)
 					{
@@ -596,33 +597,32 @@ namespace mojoPortal.Web.AdminUI
 
 		private bool UserCanEdit()
 		{
-			if (isAdminOrContentAdmin)
+			if (isAdminOrContentAdmin || isSiteEditor)
 			{
 				return true;
 			}
 
-			if (WebUser.IsInRoles(pageSettings.EditRoles))
+			if (pageId > -1 && WebUser.IsInRoles(pageSettings.EditRoles))
 			{
 				return true;
 			}
 
-			if (isSiteEditor)
+			// Creating a new page only
+			if (pageId == -1)
 			{
-				return true;
-			}
-
-			if (WebUser.IsInRoles(siteSettings.RolesThatCanCreateRootPages))
-			{
-				return true;
-			}
-
-			if (startPageId > -1)
-			{
-				PageSettings parentPage = new PageSettings(siteSettings.SiteId, startPageId);
-
-				if (WebUser.IsInRoles(parentPage.CreateChildPageRoles))
+				if (WebUser.IsInRoles(siteSettings.RolesThatCanCreateRootPages))
 				{
 					return true;
+				}
+
+				if (startPageId > -1)
+				{
+					PageSettings parentPage = new PageSettings(siteSettings.SiteId, startPageId);
+
+					if (WebUser.IsInRoles(parentPage.CreateChildPageRoles))
+					{
+						return true;
+					}
 				}
 			}
 

@@ -1,6 +1,7 @@
 using log4net;
 using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
+using mojoPortal.Core.Helpers;
 using mojoPortal.FileSystem;
 using mojoPortal.Net;
 using mojoPortal.SearchIndex;
@@ -2281,7 +2282,7 @@ namespace mojoPortal.Web
 				return false;
 			}
 
-			if (WebUser.IsAdminOrContentAdmin)
+			if (WebUser.IsAdmin)
 			{
 				return true;
 			}
@@ -2292,13 +2293,23 @@ namespace mojoPortal.Web
 				return false;
 			}
 
+			bool isContentAdminOrSiteEditor = WebUser.IsContentAdmin || UserIsSiteEditor();
 			bool moduleFoundOnPage = false;
 			foreach (Module m in currentPage.Modules)
 			{
 				if (m.ModuleId == moduleId)
 				{
 					moduleFoundOnPage = true;
+					if (isContentAdminOrSiteEditor && RoleStringHelper.Parse(m.AuthorizedEditRoles).IsOnlyRole("Admins"))
+					{
+						return false;
+					}
 				}
+			}
+
+			if (isContentAdminOrSiteEditor && !RoleStringHelper.Parse(currentPage.EditRoles).IsOnlyRole("Admins"))
+			{
+				return true;
 			}
 
 			if (!moduleFoundOnPage)

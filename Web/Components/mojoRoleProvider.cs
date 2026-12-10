@@ -60,6 +60,25 @@ public class mojoRoleProvider : RoleProvider
 	}
 
 
+	private static string GetRoleCookieSalt(SiteUser user)
+	{
+		if (!string.IsNullOrWhiteSpace(user.PasswordSalt))
+		{
+			return user.PasswordSalt;
+		}
+
+		return user.UserGuid != Guid.Empty ? user.UserGuid.ToString() : string.Empty;
+	}
+
+
+	private static int GetRoleSiteId(SiteSettings siteSettings)
+	{
+		return AppConfig.MultiTenancy.RelatedSites.Enabled
+			? AppConfig.MultiTenancy.RelatedSites.ParentSiteId
+			: siteSettings.SiteId;
+	}
+
+
 	/// <summary>
 	/// required implementation
 	/// </summary>
@@ -71,6 +90,8 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null && userNames != null && roleNames != null)
 		{
+			var roleSiteId = GetRoleSiteId(siteSettings);
+
 			foreach (var userName in userNames)
 			{
 				var siteUser = new SiteUser(siteSettings, userName);
@@ -79,7 +100,7 @@ public class mojoRoleProvider : RoleProvider
 				{
 					foreach (var roleName in roleNames)
 					{
-						var role = new Role(siteSettings.SiteId, roleName);
+						var role = new Role(roleSiteId, roleName);
 
 						if (role.RoleId > -1)
 						{
@@ -107,11 +128,13 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null && roleName != null && roleName.Length > 0)
 		{
-			if (!Role.Exists(siteSettings.SiteId, roleName))
+			var roleSiteId = GetRoleSiteId(siteSettings);
+
+			if (!Role.Exists(roleSiteId, roleName))
 			{
 				var role = new Role
 				{
-					SiteId = siteSettings.SiteId,
+					SiteId = roleSiteId,
 					SiteGuid = siteSettings.SiteGuid,
 					RoleName = roleName
 				};
@@ -135,7 +158,7 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null && roleName != null && roleName.Length > 0)
 		{
-			var role = new Role(siteSettings.SiteId, roleName);
+			var role = new Role(GetRoleSiteId(siteSettings), roleName);
 
 			if (role.RoleId > 0)
 			{
@@ -161,12 +184,7 @@ public class mojoRoleProvider : RoleProvider
 	/// <param name="usernameToMatch">a username to look for in the role</param>
 	/// <returns></returns>
 	public override string[] FindUsersInRole(string roleName, string usernameToMatch)
-	{
-		//return service.FindUsersInRole(_RemoteProviderName, _ApplicationName, roleName, usernameToMatch);
-
-
-		throw new Exception("The method or operation is not implemented.");
-	}
+		=> throw new NotImplementedException();
 
 
 	/// <summary>
@@ -181,19 +199,15 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null)
 		{
-			var roleList = new string[Role.CountOfRoles(siteSettings.SiteId)];
-			var i = 0;
-
-			using IDataReader reader = Role.GetSiteRoles(siteSettings.SiteId);
+			var roleList = new List<string>();
+			using IDataReader reader = Role.GetSiteRoles(GetRoleSiteId(siteSettings));
 
 			while (reader.Read())
 			{
-				roleList[i] = reader["RoleName"].ToString();
-				i += 1;
-
+				roleList.Add(reader["RoleName"].ToString());
 			}
 
-			return roleList;
+			return roleList.ToArray();
 		}
 
 		return [];
@@ -222,6 +236,7 @@ public class mojoRoleProvider : RoleProvider
 		)
 		{
 			if (
+				(!AppConfig.OAuth.Configured || !AppConfig.OAuth.ManageRoles) &&
 				CookieHelper.CookieExists(roleCookieName) &&
 				!string.IsNullOrWhiteSpace(CookieHelper.GetCookieValue(roleCookieName))
 			)
@@ -297,12 +312,7 @@ public class mojoRoleProvider : RoleProvider
 			return [];
 		}
 
-		var roleSiteId = siteSettings.SiteId;
-
-		if (AppConfig.MultiTenancy.RelatedSites.Enabled)
-		{
-			roleSiteId = AppConfig.MultiTenancy.RelatedSites.ParentSiteId;
-		}
+		var roleSiteId = GetRoleSiteId(siteSettings);
 
 		var userRoles = Role.GetRolesByUsername(HttpContext.Current.User.Identity.Name, roleSiteId);
 		var resultRoles = userRoles.Select(x => x.RoleName);
@@ -332,7 +342,7 @@ public class mojoRoleProvider : RoleProvider
 
 				if (user.UserId > -1 && (rolesToRemove.Any() || rolesToAdd.Any()))
 				{
-					var siteRoles = Role.GetBySite(siteSettings.SiteId);
+					var siteRoles = Role.GetBySite(roleSiteId);
 
 					foreach (var role in rolesToRemove)
 					{
@@ -373,13 +383,11 @@ public class mojoRoleProvider : RoleProvider
 
 			if (WebConfigSettings.PreEncryptRolesForCookie && user.UserId > -1)
 			{
-				if (string.IsNullOrWhiteSpace(user.PasswordSalt))
+				var salt = GetRoleCookieSalt(user);
+				if (!string.IsNullOrWhiteSpace(salt))
 				{
-					user.PasswordSalt = SiteUser.CreateRandomPassword(128, WebConfigSettings.PasswordGeneratorChars);
-					user.Save();
+					roleStr = SiteUtils.Encrypt(roleStr, salt);
 				}
-
-				roleStr = SiteUtils.Encrypt(roleStr, user.PasswordSalt);
 			}
 
 			var ticket = new FormsAuthenticationTicket(
@@ -442,11 +450,17 @@ public class mojoRoleProvider : RoleProvider
 				{
 					var user = new SiteUser(siteSettings, HttpContext.Current.User.Identity.Name);
 
-					if (user.UserId > -1 && !string.IsNullOrWhiteSpace(user.PasswordSalt))
+					if (user.UserId > -1)
 					{
+						var salt = GetRoleCookieSalt(user);
+						if (string.IsNullOrWhiteSpace(salt))
+						{
+							return GetRolesAndSetCookieInternal();
+						}
+
 						roles = SiteUtils.Decrypt(roles);
 
-						if (!roles.Contains(user.PasswordSalt))
+						if (!roles.Contains(salt))
 						{
 							HttpContext.Current.Response.Cookies.Add(new HttpCookie(roleCookieName, string.Empty)
 							{
@@ -459,13 +473,17 @@ public class mojoRoleProvider : RoleProvider
 							return [];
 						}
 
-						roles = roles.Replace(user.PasswordSalt, string.Empty);
+						roles = roles.Replace(salt, string.Empty);
 					}
 				}
 				catch (CryptographicException)
-				{ }
+				{
+					return GetRolesAndSetCookieInternal();
+				}
 				catch (FormatException)
-				{ }
+				{
+					return GetRolesAndSetCookieInternal();
+				}
 			}
 
 			userRoles.AddRange(RoleStringHelper.Parse(roles).Roles);
@@ -486,30 +504,21 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null)
 		{
-			var role = new Role(siteSettings.SiteId, roleName);
+			var role = new Role(GetRoleSiteId(siteSettings), roleName);
 
 			if (role.RoleId > -1)
 			{
-				var userList = new string[role.CountOfUsers()];
-				var i = 0;
-
+				var userList = new List<string>();
 				using IDataReader reader = Role.GetRoleMembers(role.RoleId);
 
 				while (reader.Read())
 				{
-					if (siteSettings.UseEmailForLogin)
-					{
-						userList[i] = reader["Email"].ToString();
-					}
-					else
-					{
-						userList[i] = reader["LoginName"].ToString();
-					}
-
-					i += 1;
+					userList.Add(siteSettings.UseEmailForLogin
+						? reader["Email"].ToString()
+						: reader["LoginName"].ToString());
 				}
 
-				return userList;
+				return userList.ToArray();
 			}
 		}
 
@@ -551,6 +560,8 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null && userNames != null && roleNames != null)
 		{
+			var roleSiteId = GetRoleSiteId(siteSettings);
+
 			foreach (string userName in userNames)
 			{
 				var siteUser = new SiteUser(siteSettings, userName);
@@ -559,7 +570,7 @@ public class mojoRoleProvider : RoleProvider
 				{
 					foreach (var roleName in roleNames)
 					{
-						var role = new Role(siteSettings.SiteId, roleName);
+						var role = new Role(roleSiteId, roleName);
 
 						if (role.RoleId > 0)
 						{
@@ -584,7 +595,7 @@ public class mojoRoleProvider : RoleProvider
 
 		if (siteSettings != null && roleName != null && roleName.Length > 0)
 		{
-			result = Role.Exists(siteSettings.SiteId, roleName);
+			result = Role.Exists(GetRoleSiteId(siteSettings), roleName);
 		}
 
 		return result;
