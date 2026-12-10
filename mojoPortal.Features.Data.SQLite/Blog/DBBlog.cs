@@ -1944,8 +1944,8 @@ namespace mojoPortal.Data
 			sqlCommand.Append("FROM	mp_Blogs b ");
 
 			sqlCommand.AppendLine("""
-                join mp_BlogItemCategories ic on ic.ItemID = b.ItemID 
-                join mp_BlogCategories c on c.CategoryID = ic.CategoryID 
+                LEFT OUTER JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID 
+                LEFT OUTER JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID 
                 """);
 
 			sqlCommand.Append("JOIN	mp_Modules m ");
@@ -2157,8 +2157,8 @@ namespace mojoPortal.Data
 			sqlCommand.Append("FROM	mp_Blogs b ");
 
 			sqlCommand.Append("""
-                join mp_BlogItemCategories ic on ic.ItemID = b.ItemID 
-                join mp_BlogCategories c on c.CategoryID = ic.CategoryID 
+                LEFT OUTER JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID 
+                LEFT OUTER JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID 
                 """);
 
 			sqlCommand.Append("LEFT OUTER JOIN	mp_Users u ");

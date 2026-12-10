@@ -1887,8 +1887,8 @@ namespace mojoPortal.Data
 
 			sqlCommand.Append("FROM	mp_blogs b ");
 			sqlCommand.Append("""
-                join mp_blogitemcategories ic on ic.itemid = b.itemid 
-                join mp_blogcategories c on c.categoryid = ic.categoryid 
+                LEFT OUTER JOIN mp_blogitemcategories ic ON ic.itemid = b.itemid 
+                LEFT OUTER JOIN mp_blogcategories c ON c.categoryid = ic.categoryid 
                 """);
 			sqlCommand.Append("JOIN	mp_modules m ");
 			sqlCommand.Append("ON b.moduleid = m.moduleid ");
@@ -2050,8 +2050,8 @@ namespace mojoPortal.Data
 					u.authorbio,
 					string_agg(c.category, '{UnitSeparatorExtensions.UNIT_SEPARATOR}') AS categories
 				FROM mp_blogs b
-				JOIN mp_blogitemcategories ic ON ic.itemid = b.itemid
-				JOIN mp_blogcategories c ON c.categoryid = ic.categoryid
+				LEFT OUTER JOIN mp_blogitemcategories ic ON ic.itemid = b.itemid
+				LEFT OUTER JOIN mp_blogcategories c ON c.categoryid = ic.categoryid
 				LEFT OUTER JOIN	mp_users u
 				ON b.userguid = u.userguid
 				WHERE b.itemid = :itemid
