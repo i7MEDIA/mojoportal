@@ -1941,6 +1941,7 @@
     <Content Include="Setup\applications\feed-manager\SchemaInstallScripts\pgsql\1.0.1.1.config" />
     <Content Include="Setup\applications\feed-manager\SchemaInstallScripts\sqlite\1.0.1.1.config" />
     <Content Include="Setup\applications\blog\SchemaUpgradeScripts\mssql\2.6.2.3.config" />
+    <Content Include="Setup\applications\blog\SchemaUpgradeScripts\mssql\2.6.2.4.config" />
     <Content Include="Setup\applications\blog\SchemaUpgradeScripts\mysql\2.6.2.3.config" />
     <Content Include="Setup\applications\blog\SchemaUpgradeScripts\pgsql\2.6.2.3.config" />
     <Content Include="Setup\applications\blog\SchemaUpgradeScripts\sqlite\2.6.2.3.config" />

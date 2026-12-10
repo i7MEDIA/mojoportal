@@ -1897,8 +1897,8 @@ namespace mojoPortal.Data
 					GROUP_CONCAT (c.Category SEPARATOR '{UnitSeparatorExtensions.UNIT_SEPARATOR}') AS Categories
 				FROM
 					mp_Blogs b
-					JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID
-					JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID
+					LEFT OUTER JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID
+					LEFT OUTER JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID
 					JOIN mp_Modules m ON b.ModuleID = m.ModuleID
 					JOIN mp_ModuleDefinitions md ON m.ModuleDefID = md.ModuleDefID
 					JOIN mp_PageModules pm ON m.ModuleID = pm.ModuleID
@@ -2150,8 +2150,8 @@ namespace mojoPortal.Data
 					GROUP_CONCAT(c.Category SEPARATOR '{UnitSeparatorExtensions.UNIT_SEPARATOR}') AS Categories
 
 				FROM mp_Blogs b
-				JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID
-				JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID
+				LEFT OUTER JOIN mp_BlogItemCategories ic ON ic.ItemID = b.ItemID
+				LEFT OUTER JOIN mp_BlogCategories c ON c.CategoryID = ic.CategoryID
 				LEFT OUTER JOIN mp_Users u ON b.UserGuid = u.UserGuid
 
 				WHERE b.ItemID = ?ItemID
