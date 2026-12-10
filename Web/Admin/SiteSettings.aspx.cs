@@ -118,6 +118,7 @@ public partial class SiteSettingsPage : NonCmsBasePage
 		{
 			heading.Text = Resource.CreateNewSite;
 			txtSiteName.Text = Resource.SiteSettingsNewSiteLabel;
+			pnlLogoUpload.Visible = false;
 		}
 		else
 		{
@@ -1033,6 +1034,14 @@ public partial class SiteSettingsPage : NonCmsBasePage
 			selectedSite.TimeZoneId = setting.GetValue();
 		}
 
+		if (fuLogo.HasFile)
+		{
+			if (!TrySaveUploadedLogo(out _))
+			{
+				return;
+			}
+		}
+
 		selectedSite.Logo = ddLogos.SelectedValue;
 		selectedSite.Skin = SkinSetting.GetValue();
 
@@ -1808,6 +1817,73 @@ public partial class SiteSettingsPage : NonCmsBasePage
 		upLoginApproval.Update();
 	}
 
+	private void btnUploadLogo_Click(object sender, EventArgs e)
+	{
+		if (!fuLogo.HasFile)
+		{
+			lblLogoUploadMessage.Text = Resource.SiteSettingsLogoUploadNoFile;
+			return;
+		}
+
+		TrySaveUploadedLogo(out _);
+	}
+
+	private bool TrySaveUploadedLogo(out string uploadedFileName)
+	{
+		uploadedFileName = string.Empty;
+
+		if (selectedSite is null || selectedSite.SiteId <= 0 || !fuLogo.HasFile)
+		{
+			return false;
+		}
+
+		var ext = Path.GetExtension(fuLogo.FileName);
+
+		if (!SiteUtils.IsAllowedUploadBrowseFile(ext, AppConfig.ImageFileExtensions))
+		{
+			lblLogoUploadMessage.Text = Resource.SiteSettingsLogoUploadInvalidExtension;
+			return false;
+		}
+
+		var baseName = Path.GetFileNameWithoutExtension(fuLogo.FileName).ToCleanFileName(true);
+
+		if (string.IsNullOrEmpty(baseName))
+		{
+			baseName = "logo";
+		}
+
+		var cleanExt = ext.ToLowerInvariant();
+		var fileName = $"{baseName}{cleanExt}";
+		var logoDir = SiteUtils.GetLogoPhysicalPath(selectedSite);
+		var destPath = Path.Combine(logoDir, fileName);
+		var counter = 1;
+
+		while (File.Exists(destPath))
+		{
+			fileName = $"{baseName}-{counter}{cleanExt}";
+			destPath = Path.Combine(logoDir, fileName);
+			counter++;
+		}
+
+		fuLogo.SaveAs(destPath);
+
+		ddLogos.DataSource = SiteUtils.GetLogoList(selectedSite);
+		ddLogos.DataBind();
+
+		var item = ddLogos.Items.FindByValue(fileName);
+
+		if (item != null)
+		{
+			ddLogos.ClearSelection();
+			item.Selected = true;
+		}
+
+		imgLogo.Src = $"{logoPath}{fileName}";
+		uploadedFileName = fileName;
+
+		return true;
+	}
+
 	private void chkSMTPRequiresAuthentication_Changed(object sender, EventArgs e)
 	{
 		txtSMTPUser.Enabled = chkSMTPRequiresAuthentication.Checked;
@@ -2028,6 +2104,8 @@ public partial class SiteSettingsPage : NonCmsBasePage
 		imgLogo.Alt = Resource.SiteSettingsLogoAltText;
 		ddLogos.Attributes.Add("onchange", "javascript:showLogo(this);");
 		ddLogos.Attributes.Add("size", "6");
+		btnUploadLogo.Text = Resource.SiteSettingsUploadLogoButton;
+		btnUploadLogo.ToolTip = Resource.SiteSettingsUploadLogoButton;
 
 		if (ddPasswordFormat.Items.Count == 0)
 		{
@@ -2196,6 +2274,7 @@ public partial class SiteSettingsPage : NonCmsBasePage
 		btnTestSMTPSettings.Click += new EventHandler(btnTestSMTPSettings_Click);
 
 		btnEnablePasswordFormatChange.Click += new EventHandler(btnEnablePasswordFormatChange_Click);
+		btnUploadLogo.Click += new EventHandler(btnUploadLogo_Click);
 
 		SuppressMenuSelection();
 		SuppressPageMenu();
