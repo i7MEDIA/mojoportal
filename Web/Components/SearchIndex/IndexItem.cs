@@ -626,12 +626,17 @@ public class IndexItem : IComparable
 
 	public int CompareTo(object obj)
 	{
+		if (obj is null)
+		{
+			return 1;
+		}
+
 		if (obj is not IndexItem i)
 		{
 			return -1;
 		}
 
 		// sort descending on LastModUtc
-		return i.LastModUtc > LastModUtc ? 1 : -1;
+		return i.LastModUtc.CompareTo(LastModUtc);
 	}
 }
