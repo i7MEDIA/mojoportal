@@ -853,25 +853,16 @@ namespace mojoPortal.Web
 			return templates;
 		}
 
-		public static FileInfo[] GetLogoList(SiteSettings siteSettings)
+		public static string GetLogoPhysicalPath(SiteSettings siteSettings)
 		{
 			if (siteSettings is null)
 			{
 				return null;
 			}
 
-			string logoPath;
-
-			if (WebConfigSettings.SiteLogoUseMediaFolder)
-			{
-				logoPath = HttpContext.Current.Server.MapPath
-				(Invariant($"{WebUtils.GetApplicationRoot()}/Data/Sites/{siteSettings.SiteId}/media/logos/"));
-			}
-			else
-			{
-				logoPath = HttpContext.Current.Server.MapPath
-				(Invariant($"{WebUtils.GetApplicationRoot()}/Data/Sites/{siteSettings.SiteId}/logos/"));
-			}
+			var logoPath = WebConfigSettings.SiteLogoUseMediaFolder
+				? HttpContext.Current.Server.MapPath(Invariant($"{WebUtils.GetApplicationRoot()}/Data/Sites/{siteSettings.SiteId}/media/logos/"))
+				: HttpContext.Current.Server.MapPath(Invariant($"{WebUtils.GetApplicationRoot()}/Data/Sites/{siteSettings.SiteId}/logos/"));
 
 			var dir = new DirectoryInfo(logoPath);
 
@@ -879,6 +870,20 @@ namespace mojoPortal.Web
 			{
 				Directory.CreateDirectory(logoPath);
 			}
+
+			return logoPath;
+		}
+
+		public static FileInfo[] GetLogoList(SiteSettings siteSettings)
+		{
+			var logoPath = GetLogoPhysicalPath(siteSettings);
+
+			if (string.IsNullOrEmpty(logoPath))
+			{
+				return null;
+			}
+
+			var dir = new DirectoryInfo(logoPath);
 
 			return dir.GetFiles();
 		}
