@@ -70,13 +70,13 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="HtmlSanitizer">
-      <Version>9.0.892</Version>
+      <Version>11.0.88</Version>
     </PackageReference>
     <PackageReference Include="log4net">
       <Version>3.3.1</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.4</Version>
@@ -85,7 +85,7 @@
       <Version>4.6.1</Version>
     </PackageReference>
     <PackageReference Include="System.IO.Pipelines">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="System.Linq">
       <Version>4.3.0</Version>
@@ -103,7 +103,7 @@
       <Version>6.1.2</Version>
     </PackageReference>
     <PackageReference Include="System.Text.Json">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="System.Threading.Tasks.Extensions">
       <Version>4.6.3</Version>

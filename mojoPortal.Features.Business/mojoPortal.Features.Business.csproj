@@ -202,7 +202,7 @@
       <Version>3.3.1</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.4</Version>
@@ -211,7 +211,7 @@
       <Version>4.6.1</Version>
     </PackageReference>
     <PackageReference Include="System.IO.Pipelines">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="System.Memory">
       <Version>4.6.3</Version>
@@ -223,7 +223,7 @@
       <Version>6.1.2</Version>
     </PackageReference>
     <PackageReference Include="System.Text.Json">
-      <Version>10.0.2</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="System.Threading.Tasks.Extensions">
       <Version>4.6.3</Version>
