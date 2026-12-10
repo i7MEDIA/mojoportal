@@ -153,6 +153,14 @@
 										</asp:DropDownList>
 										<portal:mojoHelpLink runat="server" HelpKey="sitesettingssitelogohelp" />
 										<img runat="server" alt="" src="" id="imgLogo" enableviewstate="false" />
+										<br />
+										<br />
+										<asp:Panel ID="pnlLogoUpload" runat="server" CssClass="logoupload">
+											<mp:SiteLabel runat="server" ConfigKey="spacer" CssClass="settinglabel" />
+											<asp:FileUpload ID="fuLogo" runat="server" CssClass="forminput" accept="image/*" />
+											<portal:mojoButton ID="btnUploadLogo" runat="server" CausesValidation="false" />
+											<portal:mojoLabel ID="lblLogoUploadMessage" runat="server" CssClass="txterror warning" EnableViewState="false" />
+										</asp:Panel>
 									</portal:FormGroupPanel>
 									<portal:FormGroupPanel runat="server">
 										<mp:SiteLabel runat="server" ForControl="txtSlogan" CssClass="settinglabel" ConfigKey="SloganLabel" />

@@ -17252,6 +17252,33 @@ namespace Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Upload Logo.
+        /// </summary>
+        internal static string SiteSettingsUploadLogoButton {
+            get {
+                return ResourceManager.GetString("SiteSettingsUploadLogoButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected file type is not allowed. Please upload a valid image file..
+        /// </summary>
+        internal static string SiteSettingsLogoUploadInvalidExtension {
+            get {
+                return ResourceManager.GetString("SiteSettingsLogoUploadInvalidExtension", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please select an image file to upload..
+        /// </summary>
+        internal static string SiteSettingsLogoUploadNoFile {
+            get {
+                return ResourceManager.GetString("SiteSettingsLogoUploadNoFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Site Mappings.
         /// </summary>
         internal static string SiteSettingsSiteMappingsLabel {

@@ -1971,6 +1971,15 @@
   <data name="SiteSettingsSiteLogoLabel" xml:space="preserve">
     <value>Logo</value>
   </data>
+  <data name="SiteSettingsUploadLogoButton" xml:space="preserve">
+    <value>Upload Logo</value>
+  </data>
+  <data name="SiteSettingsLogoUploadInvalidExtension" xml:space="preserve">
+    <value>The selected file type is not allowed. Please upload a valid image file.</value>
+  </data>
+  <data name="SiteSettingsLogoUploadNoFile" xml:space="preserve">
+    <value>Please select an image file to upload.</value>
+  </data>
   <data name="SiteSettingsSiteMetaAdditionalLabel" xml:space="preserve">
     <value>Default Page Additional Meta Tags</value>
   </data>

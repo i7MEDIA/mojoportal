@@ -654,6 +654,42 @@ namespace mojoPortal.Web.AdminUI
 		protected global::System.Web.UI.HtmlControls.HtmlImage imgLogo;
 
 		/// <summary>
+		/// pnlLogoUpload control.
+		/// </summary>
+		/// <remarks>
+		/// Auto-generated field.
+		/// To modify move field declaration from designer file to code-behind file.
+		/// </remarks>
+		protected global::System.Web.UI.WebControls.Panel pnlLogoUpload;
+
+		/// <summary>
+		/// fuLogo control.
+		/// </summary>
+		/// <remarks>
+		/// Auto-generated field.
+		/// To modify move field declaration from designer file to code-behind file.
+		/// </remarks>
+		protected global::System.Web.UI.WebControls.FileUpload fuLogo;
+
+		/// <summary>
+		/// btnUploadLogo control.
+		/// </summary>
+		/// <remarks>
+		/// Auto-generated field.
+		/// To modify move field declaration from designer file to code-behind file.
+		/// </remarks>
+		protected global::mojoPortal.Web.UI.mojoButton btnUploadLogo;
+
+		/// <summary>
+		/// lblLogoUploadMessage control.
+		/// </summary>
+		/// <remarks>
+		/// Auto-generated field.
+		/// To modify move field declaration from designer file to code-behind file.
+		/// </remarks>
+		protected global::mojoPortal.Web.UI.mojoLabel lblLogoUploadMessage;
+
+		/// <summary>
 		/// txtSlogan control.
 		/// </summary>
 		/// <remarks>
