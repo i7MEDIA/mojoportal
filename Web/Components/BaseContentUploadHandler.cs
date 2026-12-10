@@ -1,6 +1,7 @@
 ﻿using log4net;
 using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
+using mojoPortal.Core.Helpers;
 using mojoPortal.FileSystem;
 using mojoPortal.Web.Framework;
 using System;
@@ -78,13 +79,14 @@ public class BaseContentUploadHandler
 			return false;
 		}
 
-		if (!UserIsAdmin && CurrentPage.EditRoles == "Admins;")
+		if (!UserIsAdmin && RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins"))
 		{
 			return false;
 		}
 
 		bool moduleFoundOnPage = false;
 		string moduleEditRoles = string.Empty;
+		int moduleEditUserId = -1;
 
 		foreach (Module m in CurrentPage.Modules)
 		{
@@ -92,6 +94,8 @@ public class BaseContentUploadHandler
 			{
 				moduleFoundOnPage = true;
 				moduleEditRoles = m.AuthorizedEditRoles;
+				moduleEditUserId = m.EditUserId;
+				break;
 			}
 		}
 
@@ -100,12 +104,17 @@ public class BaseContentUploadHandler
 			return false;
 		}
 
-		if (!UserIsAdmin && moduleEditRoles == "Admins;")
+		if (!UserIsAdmin && RoleStringHelper.Parse(moduleEditRoles).IsOnlyRole("Admins"))
 		{
 			return false;
 		}
 
 		if (UserIsAdmin || UserIsContentAdmin || UserIsSiteEditor)
+		{
+			return true;
+		}
+
+		if (CurrentUser is not null && moduleEditUserId > -1 && moduleEditUserId == CurrentUser.UserId)
 		{
 			return true;
 		}
@@ -141,6 +150,8 @@ public class BaseContentUploadHandler
 
 	public bool UserCanViewPage(int moduleId, Guid featureGuid)
 	{
+		CurrentPage ??= CacheHelper.GetCurrentPage();
+
 		if (CurrentPage is null)
 		{
 			return false;
@@ -153,52 +164,18 @@ public class BaseContentUploadHandler
 			return false;
 		}
 
-		if (WebUser.IsAdmin)
+		if (UserIsAdmin)
 		{
 			return true;
 		}
 
-		if (WebUser.IsContentAdmin)
+		if (UserIsContentAdmin || UserIsSiteEditor)
 		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (module.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.AuthorizedRoles).IsOnlyRole("Admins")
+				&& !RoleStringHelper.Parse(module.ViewRoles).IsOnlyRole("Admins");
 		}
 
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (module.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		if (!WebUser.IsInRoles(module.ViewRoles))
-		{
-			return false;
-		}
-
-		if (WebUser.IsInRoles(CurrentPage.AuthorizedRoles))
-		{
-			return true;
-		}
-
-		return false;
+		return WebUser.IsInRoles(module.ViewRoles) && WebUser.IsInRoles(CurrentPage.AuthorizedRoles);
 	}
 }
 

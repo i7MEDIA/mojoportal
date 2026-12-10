@@ -31,6 +31,10 @@ public class mojoPrincipal : IPrincipal
 		{
 			result = _innerPrincipal.IsInRole(role);
 		}
+		else if (identity.IsAuthenticated && System.Web.Security.Roles.Enabled)
+		{
+			result = System.Web.Security.Roles.IsUserInRole(identity.Name, role);
+		}
 
 		if (AppConfig.MultiTenancy.UseFolders)
 		{

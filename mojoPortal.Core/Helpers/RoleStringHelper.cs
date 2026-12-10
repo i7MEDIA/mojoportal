@@ -13,9 +13,10 @@ public class RoleStringHelper
 	public RoleStringHelper(string? rolesString = null)
 	{
 		_roles = (rolesString ?? string.Empty)
-		.Split([DELIMTER], StringSplitOptions.RemoveEmptyEntries)
-		.Select(x => x.Trim())
-		.ToHashSet();
+			.Split([DELIMTER], StringSplitOptions.RemoveEmptyEntries)
+			.Select(x => x.Trim())
+			.Where(x => !string.IsNullOrWhiteSpace(x))
+			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}
 
 
@@ -32,10 +33,10 @@ public class RoleStringHelper
 	{
 		if (string.IsNullOrWhiteSpace(role))
 		{
-			throw new ArgumentException($"{nameof(role)} cannot be null or empty string.", role);
+			throw new ArgumentException($"{nameof(role)} cannot be null or empty string.", nameof(role));
 		}
 
-		return _roles.Add(role);
+		return _roles.Add(role.Trim());
 	}
 
 
@@ -43,7 +44,10 @@ public class RoleStringHelper
 	{
 		foreach (string role in roles)
 		{
-			_roles.Add(role);
+			if (!string.IsNullOrWhiteSpace(role))
+			{
+				_roles.Add(role.Trim());
+			}
 		}
 	}
 
@@ -52,22 +56,26 @@ public class RoleStringHelper
 	{
 		if (string.IsNullOrWhiteSpace(role))
 		{
-			throw new ArgumentException($"{nameof(role)} cannot be null or empty string.", role);
+			throw new ArgumentException($"{nameof(role)} cannot be null or empty string.", nameof(role));
 		}
 
-		return _roles.Remove(role);
+		return _roles.Remove(role.Trim());
 	}
 
 
-	public bool Contains(string role)
+	public bool Contains(string? role)
 	{
-		if (string.IsNullOrWhiteSpace(role))
+		if (role is null || string.IsNullOrWhiteSpace(role))
 		{
-			throw new ArgumentException($"{nameof(role)} cannot be null or empty string.", role);
+			return false;
 		}
 
-		return _roles.Contains(role);
+		return _roles.Contains(role.Trim());
 	}
+
+
+	public bool IsOnlyRole(string role) =>
+		role is not null && !string.IsNullOrWhiteSpace(role) && _roles.Count == 1 && _roles.Contains(role.Trim());
 
 
 	public override string ToString()

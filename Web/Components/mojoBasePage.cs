@@ -1,6 +1,7 @@
 using log4net;
 using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
+using mojoPortal.Core.Helpers;
 using mojoPortal.Web.Framework;
 using mojoPortal.Web.Models;
 using mojoPortal.Web.UI;
@@ -369,24 +370,9 @@ public class mojoBasePage : Page
 			return true;
 		}
 
-		if (WebUser.IsContentAdmin)
+		if (WebUser.IsContentAdmin || SiteUtils.UserIsSiteEditor())
 		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.AuthorizedRoles).IsOnlyRole("Admins");
 		}
 
 		if (WebUser.IsInRoles(CurrentPage.AuthorizedRoles))
@@ -416,34 +402,10 @@ public class mojoBasePage : Page
 			return true;
 		}
 
-		if (WebUser.IsContentAdmin)
+		if (WebUser.IsContentAdmin || SiteUtils.UserIsSiteEditor())
 		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (m.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (m.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.AuthorizedRoles).IsOnlyRole("Admins")
+				&& !RoleStringHelper.Parse(m.ViewRoles).IsOnlyRole("Admins");
 		}
 
 		if (!WebUser.IsInRoles(m.ViewRoles))
@@ -478,34 +440,10 @@ public class mojoBasePage : Page
 			return true;
 		}
 
-		if (WebUser.IsContentAdmin)
+		if (WebUser.IsContentAdmin || SiteUtils.UserIsSiteEditor())
 		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (m.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.AuthorizedRoles == "Admins;")
-			{
-				return false;
-			}
-
-			if (m.ViewRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.AuthorizedRoles).IsOnlyRole("Admins")
+				&& !RoleStringHelper.Parse(m.ViewRoles).IsOnlyRole("Admins");
 		}
 
 		if (!WebUser.IsInRoles(m.ViewRoles))
@@ -523,22 +461,16 @@ public class mojoBasePage : Page
 
 	public bool UserCanEditPage(int pageId)
 	{
-		if (pageId == -1) { return false; }
-		if (CurrentPage is null) { return false; }
-		if (CurrentPage.PageId != pageId) { return false; }
+		if (!Request.IsAuthenticated || pageId == -1 || CurrentPage is null || CurrentPage.PageId != pageId)
+		{
+			return false;
+		}
 
 		if (WebUser.IsAdmin) { return true; }
 
-		if (WebUser.IsContentAdmin)
+		if (WebUser.IsContentAdmin || SiteUtils.UserIsSiteEditor())
 		{
-			if (CurrentPage.EditRoles == "Admins;") { return false; }
-			return true;
-		}
-
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.EditRoles == "Admins;") { return false; }
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins");
 		}
 
 		return WebUser.IsInRoles(CurrentPage.EditRoles);
@@ -546,7 +478,7 @@ public class mojoBasePage : Page
 
 	public bool UserCanEditPage()
 	{
-		if (CurrentPage is null)
+		if (!Request.IsAuthenticated || CurrentPage is null)
 		{
 			return false;
 		}
@@ -556,32 +488,12 @@ public class mojoBasePage : Page
 			return true;
 		}
 
-		if (WebUser.IsContentAdmin)
+		if (WebUser.IsContentAdmin || SiteUtils.UserIsSiteEditor())
 		{
-			if (CurrentPage.EditRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
+			return !RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins");
 		}
 
-		if (SiteUtils.UserIsSiteEditor())
-		{
-			if (CurrentPage.EditRoles == "Admins;")
-			{
-				return false;
-			}
-
-			return true;
-		}
-
-		if (WebUser.IsInRoles(CurrentPage.EditRoles))
-		{
-			return true;
-		}
-
-		return false;
+		return WebUser.IsInRoles(CurrentPage.EditRoles);
 	}
 
 	public Module GetModule(int moduleId)
@@ -658,24 +570,14 @@ public class mojoBasePage : Page
 				moduleFoundOnPage = true;
 				moduleIsGlobal = m.IsGlobal;
 
-				if (WebUser.IsContentAdmin && m.AuthorizedEditRoles == "Admins;")
-				{
-					return false;
-				}
-
-				if (isSiteEditor && m.AuthorizedEditRoles == "Admins;")
+				if ((WebUser.IsContentAdmin || isSiteEditor) && RoleStringHelper.Parse(m.AuthorizedEditRoles).IsOnlyRole("Admins"))
 				{
 					return false;
 				}
 			}
 		}
 
-		if (WebUser.IsContentAdmin && CurrentPage.EditRoles != "Admins;")
-		{
-			return true;
-		}
-
-		if (isSiteEditor && CurrentPage.EditRoles != "Admins;")
+		if ((WebUser.IsContentAdmin || isSiteEditor) && !RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins"))
 		{
 			return true;
 		}

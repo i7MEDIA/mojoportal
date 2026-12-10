@@ -288,14 +288,14 @@ public class AuthHandlerHttpModule : IHttpModule
 
 		if (
 			app.Request == null ||
-			checkAuthentication == true && app.Request.IsAuthenticated == false ||
+			(checkAuthentication && !app.Request.IsAuthenticated) ||
 			// TODO: Escape requests that are files from API endpoints.
-			!app.Request.Path.EndsWith("svg", StringComparison.OrdinalIgnoreCase) &&
-			!app.Request.Path.EndsWith("png", StringComparison.OrdinalIgnoreCase) &&
-			!app.Request.Path.EndsWith("jpg", StringComparison.OrdinalIgnoreCase) &&
-			!app.Request.Path.EndsWith("jpeg", StringComparison.OrdinalIgnoreCase) &&
-			WebUtils.IsRequestForStaticFile(app.Request.Path) ||
-			app.Request.Path.Contains(".ashx", StringComparison.OrdinalIgnoreCase) ||
+			(!app.Request.Path.EndsWith("svg", StringComparison.OrdinalIgnoreCase) &&
+			 !app.Request.Path.EndsWith("png", StringComparison.OrdinalIgnoreCase) &&
+			 !app.Request.Path.EndsWith("jpg", StringComparison.OrdinalIgnoreCase) &&
+			 !app.Request.Path.EndsWith("jpeg", StringComparison.OrdinalIgnoreCase) &&
+			 WebUtils.IsRequestForStaticFile(app.Request.Path)) ||
+			(!AppConfig.OAuth.Configured && app.Request.Path.Contains(".ashx", StringComparison.OrdinalIgnoreCase)) ||
 			app.Request.Path.Contains(".axd", StringComparison.OrdinalIgnoreCase) ||
 			app.Request.Path.Contains("setup/default.aspx", StringComparison.OrdinalIgnoreCase)
 		)

@@ -12,261 +12,278 @@
 
 using mojoPortal.Business;
 using mojoPortal.Business.WebHelpers;
+using mojoPortal.Core.Helpers;
 using mojoPortal.Web.Framework;
 using System;
 using System.Globalization;
 using System.Web.UI;
 
-namespace mojoPortal.Web
+namespace mojoPortal.Web;
+
+public class mojoEditServiceBasePage : Page
 {
-    public class mojoEditServiceBasePage : Page
-    {
-        private PageSettings currentPage = null;
-        private SiteSettings siteSettings = null;
-        private string siteRoot = string.Empty;
-        private PageViewMode viewMode = PageViewMode.WorkInProgress;
+	private PageSettings currentPage = null;
+	private SiteSettings siteSettings = null;
+	private string siteRoot = string.Empty;
+	private PageViewMode viewMode = PageViewMode.WorkInProgress;
 
-        public PageViewMode ViewMode
-        {
-            get { return viewMode; }
-        }
+	public PageViewMode ViewMode
+	{
+		get { return viewMode; }
+	}
 
-        private bool userIsAdmin = false;
+	private bool userIsAdmin = false;
 
-        public bool UserIsAdmin
-        {
-            get { return userIsAdmin; }
-        }
+	public bool UserIsAdmin
+	{
+		get { return userIsAdmin; }
+	}
 
-        private bool userIsContentAdmin = false;
+	private bool userIsContentAdmin = false;
 
-        public bool UserIsContentAdmin
-        {
-            get { return userIsContentAdmin; }
-        }
+	public bool UserIsContentAdmin
+	{
+		get { return userIsContentAdmin; }
+	}
 
-        private bool userIsSiteEditor = false;
+	private bool userIsSiteEditor = false;
 
-        public bool UserIsSiteEditor
-        {
-            get { return userIsSiteEditor; }
-        }
+	public bool UserIsSiteEditor
+	{
+		get { return userIsSiteEditor; }
+	}
 
-        public SiteSettings CurrentSite
-        {
-            get
-            {
-                EnsureSiteSettings();
-                return siteSettings;
-            }
-        }
+	public SiteSettings CurrentSite
+	{
+		get
+		{
+			EnsureSiteSettings();
+			return siteSettings;
+		}
+	}
 
-        public PageSettings CurrentPage
-        {
-            get
-            {
-                if (currentPage == null) currentPage = CacheHelper.GetCurrentPage();
-                return currentPage;
-            }
-        }
+	public PageSettings CurrentPage
+	{
+		get
+		{
+			if (currentPage == null) currentPage = CacheHelper.GetCurrentPage();
+			return currentPage;
+		}
+	}
 
-        public string SiteRoot
-        {
-            get
-            {
-                if (siteRoot.Length == 0) { siteRoot = SiteUtils.GetNavigationSiteRoot(); }
-                return siteRoot;
-            }
-        }
+	public string SiteRoot
+	{
+		get
+		{
+			if (siteRoot.Length == 0) { siteRoot = SiteUtils.GetNavigationSiteRoot(); }
+			return siteRoot;
+		}
+	}
 
-        protected override void OnInit(EventArgs e)
-        {
-            base.OnInit(e);
-            userIsAdmin = WebUser.IsAdmin;
-            userIsContentAdmin = WebUser.IsContentAdmin;
-            userIsSiteEditor = SiteUtils.UserIsSiteEditor();
-            viewMode = GetUserViewMode();
-        }
+	protected override void OnInit(EventArgs e)
+	{
+		base.OnInit(e);
+		userIsAdmin = WebUser.IsAdmin;
+		userIsContentAdmin = WebUser.IsContentAdmin;
+		userIsSiteEditor = SiteUtils.UserIsSiteEditor();
+		viewMode = GetUserViewMode();
+	}
 
-        protected PageViewMode GetUserViewMode()
-        {
-            PageViewMode viewMode = PageViewMode.WorkInProgress;
+	protected PageViewMode GetUserViewMode()
+	{
+		PageViewMode viewMode = PageViewMode.WorkInProgress;
 
-            // we let the query string value trump because we pass it in an url from the Admin workflow pages
-            if (!string.IsNullOrEmpty(Request.QueryString["vm"]))
-            {
-                try
-                {
-                    viewMode = (PageViewMode)Enum.Parse(typeof(PageViewMode), Request.QueryString["vm"]);
+		// we let the query string value trump because we pass it in an url from the Admin workflow pages
+		if (!string.IsNullOrEmpty(Request.QueryString["vm"]))
+		{
+			try
+			{
+				viewMode = (PageViewMode)Enum.Parse(typeof(PageViewMode), Request.QueryString["vm"]);
 
-                }
-                catch (ArgumentException)
-                { }
+			}
+			catch (ArgumentException)
+			{ }
 
-            }
-            else
-            {
-                // if query string is not passed use the cookie
-                string viewCookieValue = CookieHelper.GetCookieValue(GetViewModeCookieName());
-                if (!string.IsNullOrEmpty(viewCookieValue))
-                {
-                    try
-                    {
-                        viewMode = (PageViewMode)Enum.Parse(typeof(PageViewMode), viewCookieValue);
+		}
+		else
+		{
+			// if query string is not passed use the cookie
+			string viewCookieValue = CookieHelper.GetCookieValue(GetViewModeCookieName());
+			if (!string.IsNullOrEmpty(viewCookieValue))
+			{
+				try
+				{
+					viewMode = (PageViewMode)Enum.Parse(typeof(PageViewMode), viewCookieValue);
 
-                    }
-                    catch (ArgumentException)
-                    { }
-                }
+				}
+				catch (ArgumentException)
+				{ }
+			}
 
-            }
+		}
 
-            return viewMode;
+		return viewMode;
 
-        }
+	}
 
-        private string GetViewModeCookieName()
-        {
-            string cookieName = "viewmode";
-            if (CurrentSite != null) { cookieName += CurrentSite.SiteId.ToString(CultureInfo.InvariantCulture); }
+	private string GetViewModeCookieName()
+	{
+		string cookieName = "viewmode";
+		if (CurrentSite != null) { cookieName += CurrentSite.SiteId.ToString(CultureInfo.InvariantCulture); }
 
-            return cookieName;
+		return cookieName;
 
-        }
+	}
 
-        protected void EnsureSiteSettings()
-        {
-            if (siteSettings == null) siteSettings = CacheHelper.GetCurrentSiteSettings();
+	protected void EnsureSiteSettings()
+	{
+		if (siteSettings == null) siteSettings = CacheHelper.GetCurrentSiteSettings();
 
-        }
+	}
 
-        public bool UserCanEditPage(int pageId)
-        {
-            if (pageId == -1) { return false; }
-            if (CurrentPage == null) { return false; }
-            if (CurrentPage.PageId != pageId) { return false; }
+	public bool UserCanEditPage(int pageId)
+	{
+		if (
+			!Request.IsAuthenticated ||
+			pageId == -1 ||
+			CurrentPage == null ||
+			CurrentPage.PageId != pageId)
+		{
+			return false;
+		}
 
-            if (userIsContentAdmin)
-            {
-                if (CurrentPage.EditRoles == "Admins;") { return false; }
-                return true;
-            }
+		if (userIsAdmin)
+		{
+			return true;
+		}
 
-            if (userIsSiteEditor)
-            {
-                if (CurrentPage.EditRoles == "Admins;") { return false; }
-                return true;
-            }
+		if (userIsContentAdmin || userIsSiteEditor)
+		{
+			return !RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins");
+		}
 
-            return WebUser.IsInRoles(CurrentPage.EditRoles);
-        }
+		return WebUser.IsInRoles(CurrentPage.EditRoles);
+	}
 
 
-        
+	
 
-        /// <summary>
-        /// this overload is preferred because it checks if the module represents an instance of the feature
-        /// </summary>
-        /// <param name="moduleId"></param>
-        /// <param name="featureGuid"></param>
-        /// <returns></returns>
-        public bool UserCanEditModule(int moduleId, Guid featureGuid)
-        {
-            if (!Request.IsAuthenticated) { return false; }
+	/// <summary>
+	/// this overload is preferred because it checks if the module represents an instance of the feature
+	/// </summary>
+	/// <param name="moduleId"></param>
+	/// <param name="featureGuid"></param>
+	/// <returns></returns>
+	public bool UserCanEditModule(int moduleId, Guid featureGuid)
+	{
+		if (!Request.IsAuthenticated) { return false; }
 
-            if (CurrentPage == null) { return false; }
+		if (CurrentPage == null) { return false; }
 
-            if ((!userIsAdmin)&&(CurrentPage.EditRoles == "Admins;")) { return false; }
+		if ((!userIsAdmin) && RoleStringHelper.Parse(CurrentPage.EditRoles).IsOnlyRole("Admins")) { return false; }
 
-            bool moduleFoundOnPage = false;
-            string moduleEditRoles = string.Empty;
+		bool moduleFoundOnPage = false;
+		string moduleEditRoles = string.Empty;
+		int moduleEditUserId = -1;
 
-            foreach (Module m in CurrentPage.Modules)
-            {
-                if (
-                    (m.ModuleId == moduleId)
-                    && ((featureGuid == Guid.Empty) || (m.FeatureGuid == featureGuid))
-                    )
-                {
-                    moduleFoundOnPage = true;
-                    moduleEditRoles = m.AuthorizedEditRoles;
-                }
-            }
+		foreach (Module m in CurrentPage.Modules)
+		{
+			if (
+				m.ModuleId == moduleId &&
+				(
+					featureGuid == Guid.Empty ||
+					m.FeatureGuid == featureGuid))
+			{
+				moduleFoundOnPage = true;
+				moduleEditRoles = m.AuthorizedEditRoles;
+				moduleEditUserId = m.EditUserId;
+				break;
+			}
+		}
 
-            if (!moduleFoundOnPage) return false;
+		if (!moduleFoundOnPage) return false;
 
-            if ((!userIsAdmin) && (moduleEditRoles == "Admins;")) { return false; }
+		if ((!userIsAdmin) && RoleStringHelper.Parse(moduleEditRoles).IsOnlyRole("Admins")) { return false; }
 
-            if (userIsAdmin || userIsContentAdmin || userIsSiteEditor) return true;
+		if (userIsAdmin || userIsContentAdmin || userIsSiteEditor) return true;
 
-            if (WebUser.IsInRoles(moduleEditRoles)) return true;
+		if (moduleEditUserId > -1)
+		{
+			SiteUser currentUser = SiteUtils.GetCurrentSiteUser();
 
-            if (WebUser.IsInRoles(CurrentPage.EditRoles)) return true;
+			if (currentUser != null && moduleEditUserId == currentUser.UserId)
+			{
+				return true;
+			}
+		}
 
-            return false;
+		if (WebUser.IsInRoles(moduleEditRoles)) return true;
 
-        }
+		if (WebUser.IsInRoles(CurrentPage.EditRoles)) return true;
 
-        
-        public Module GetModule(int moduleId, Guid featureGuid)
-        {
-            if (CurrentPage == null) { return null; }
+		return false;
 
-            foreach (Module m in CurrentPage.Modules)
-            {
-                if (
-                    (m.ModuleId == moduleId)
-                    && ((featureGuid == Guid.Empty) || (m.FeatureGuid == featureGuid))
-                    )
-                { return m; }
-            }
+	}
 
-            return null;
-        }
+	
+	public Module GetModule(int moduleId, Guid featureGuid)
+	{
+		if (CurrentPage == null) { return null; }
 
-        
-        public bool UserCanOnlyEditModuleAsDraft(int moduleId, Guid featureGuid)
-        {
-            if (!Request.IsAuthenticated) return false;
+		foreach (Module m in CurrentPage.Modules)
+		{
+			if (
+				(m.ModuleId == moduleId)
+				&& ((featureGuid == Guid.Empty) || (m.FeatureGuid == featureGuid))
+				)
+			{ return m; }
+		}
 
-            if (userIsAdmin || userIsContentAdmin || userIsSiteEditor) { return false; }
+		return null;
+	}
 
-            if (!WebConfigSettings.EnableContentWorkflow) { return false; }
-            if (CurrentSite == null) { return false; }
-            if (!CurrentSite.EnableContentWorkflow) { return false; }
+	
+	public bool UserCanOnlyEditModuleAsDraft(int moduleId, Guid featureGuid)
+	{
+		if (!Request.IsAuthenticated) return false;
 
-            if (CurrentPage == null) { return false; }
+		if (userIsAdmin || userIsContentAdmin || userIsSiteEditor) { return false; }
 
-            bool moduleFoundOnPage = false;
-            foreach (Module m in CurrentPage.Modules)
-            {
-                if (
-                    (m.ModuleId == moduleId)
-                    && ((featureGuid == Guid.Empty) || (m.FeatureGuid == featureGuid))
-                    )
-                {
-                    moduleFoundOnPage = true;
-                }
-            }
+		if (!WebConfigSettings.EnableContentWorkflow) { return false; }
+		if (CurrentSite == null) { return false; }
+		if (!CurrentSite.EnableContentWorkflow) { return false; }
 
-            if (!moduleFoundOnPage) return false;
+		if (CurrentPage == null) { return false; }
 
-            if (WebUser.IsInRoles(CurrentPage.DraftEditOnlyRoles)) return true;
+		bool moduleFoundOnPage = false;
+		foreach (Module m in CurrentPage.Modules)
+		{
+			if (
+				(m.ModuleId == moduleId)
+				&& ((featureGuid == Guid.Empty) || (m.FeatureGuid == featureGuid))
+				)
+			{
+				moduleFoundOnPage = true;
+			}
+		}
 
-            SiteUser currentUser = SiteUtils.GetCurrentSiteUser();
-            if (currentUser == null) return false;
+		if (!moduleFoundOnPage) return false;
 
-            foreach (Module m in CurrentPage.Modules)
-            {
-                if (m.ModuleId == moduleId)
-                {
-                    if (WebUser.IsInRoles(m.DraftEditRoles)) return true;
-                }
-            }
+		if (WebUser.IsInRoles(CurrentPage.DraftEditOnlyRoles)) return true;
 
-            return false;
+		SiteUser currentUser = SiteUtils.GetCurrentSiteUser();
+		if (currentUser == null) return false;
 
-        }
+		foreach (Module m in CurrentPage.Modules)
+		{
+			if (m.ModuleId == moduleId)
+			{
+				if (WebUser.IsInRoles(m.DraftEditRoles)) return true;
+			}
+		}
 
-    }
+		return false;
+
+	}
+
 }
