@@ -437,85 +437,94 @@ namespace mojoPortal.Web.ForumUI
 			{
 				AddClassToBody(CurrentPage.BodyCssClass);
 			}
-
-
-
 		}
+
 
 		private void SetupNotifyScript()
 		{
-			StringBuilder script = new StringBuilder();
+			var apiUrl = HttpUtility.JavaScriptStringEncode($"{SiteUtils.GetNavigationSiteRoot()}/api/forummod");
+			var confirmSendPrompt = HttpUtility.JavaScriptStringEncode(ForumResources.ConfirmSendNotification);
+			var confirmMarkSentPrompt = HttpUtility.JavaScriptStringEncode(ForumResources.ConfirmMarkAsSent);
 
-			script.Append("$(document).ready(function() {");
-			script.Append("$('.forumcommand').each(function(index) {");
+			var script = $$"""
+				const triggers = document.querySelectorAll('.forumcommand');
 
-			script.Append("$(this).on('click', function(e){");
-			// stop the click from triggerring anything else, ie navigation
-			script.Append("e.preventDefault(); e.stopPropagation(); ");
+				async function onClick(e) {
+					e.preventDefault();
+					e.stopPropagation();
 
-			script.Append("var d = {};");
-			script.Append("d.postId = $(this).data('post'); ");
-			script.Append("d.cmd = $(this).data('cmd'); ");
-			script.Append("d.threadId = " + threadId.ToInvariantString() + ";");
-			script.Append("d.pageId = " + PageId.ToInvariantString() + ";");
-			script.Append("d.moduleId = " + moduleId.ToInvariantString() + ";");
-			script.Append("d.pageNumber = " + PageNumber.ToInvariantString() + ";");
+					const payload = {
+						postId: Number(this.dataset.post),
+						cmd: this.dataset.cmd,
+						threadId: {{threadId.ToInvariantString()}},
+						pageId: {{PageId.ToInvariantString()}},
+						moduleId: {{moduleId.ToInvariantString()}},
+						pageNumber: {{PageNumber.ToInvariantString()}}
+					};
 
-			script.Append("var prompt =\"" + HttpUtility.HtmlAttributeEncode(ForumResources.ConfirmSendNotification) + "\";");
-			script.Append("if(d.cmd == \"marksent\") {");
-			script.Append("prompt =\"" + HttpUtility.HtmlAttributeEncode(ForumResources.ConfirmMarkAsSent) + "\";");
-			script.Append("} ");
+					const promptText = payload.cmd === 'marksent'
+						? '{{confirmMarkSentPrompt}}'
+						: '{{confirmSendPrompt}}';
 
-			script.Append("if (confirm(prompt)) {");
-			script.Append("$.ajax({");
-			script.Append(" type: \"POST\"");
-#if NET35 || NET40
-            script.Append(",url: \"" + SiteUtils.GetNavigationSiteRoot() + "/Forums/Mod.ashx\"");
-#else
-			// .NET 4.5 can use web api
-			script.Append(",url: \"" + SiteUtils.GetNavigationSiteRoot() + "/api/forummod\"");
+					if (!confirm(promptText)) {
+						return;
+					}
 
-#endif
+					const links = document.querySelectorAll(`a[data-post="${payload.postId}"]`);
+					const toolbar = document.querySelector(`div[data-tb="${payload.postId}"]`);
+					const progress = document.createElement('progress');
 
-			script.Append(",data: d");
-			//script.Append(",contentType: \"application/json; charset=utf-8\"");
-			script.Append(",dataType: \"json\"");
-			script.Append(",error: function(jqXHR,textStatus,errorThrown) {");
-			script.Append("alert(errorThrown); ");
-			script.Append("}"); //end error
-			script.Append(",beforeSend: function() {");
-			//script.Append("alert('before send ' + d.postId);");
-			script.Append("$(\"a[data-post='\" + d.postId + \"']\").hide();");
-			script.Append("$(\"div[data-tb='\" + d.postId + \"']\").progressbar({value:false});");
-			//script.Append("alert('before send ' + d.postId);");
+					links.forEach(link => { link.style.display = 'none'; });
+					toolbar?.setAttribute('aria-busy', 'true');
+					toolbar?.appendChild(progress);
 
-			script.Append("}"); //end beforeSend
+					try {
+						const response = await fetch('{{apiUrl}}', {
+							method: 'POST',
+							headers: {
+								'Content-Type': 'application/json; charset=utf-8'
+							},
+							body: JSON.stringify(payload)
+						});
 
-			script.Append(",success: function(data) {");
+						if (!response.ok) {
+							throw new Error(`${response.status} ${response.statusText}`.trim());
+						}
 
-			script.Append("$(\"div[data-tb='\" + d.postId + \"']\").progressbar(\"destroy\");");
-			script.Append("if(data.msg == 'success') {");
-			//script.Append("$(\"a[data-post='\" + d.postId + \"'\").hide();");
-			script.Append("$(\"div[data-tb='\" + d.postId + \"']\").hide();");
-			script.Append("} else {");
-			script.Append("alert(data.msg);");
-			script.Append("$(\"a[data-post='\" + d.postId + \"']\").show();");
-			script.Append("}"); //end if
+						const data = await response.json();
+						toolbar?.removeAttribute('aria-busy');
 
-			script.Append("}"); //end success
+						if (data.msg === 'success') {
+							if (toolbar) {
+								toolbar.style.display = 'none';
+							}
+						} else {
+							alert(data.msg);
+							links.forEach(link => { link.style.display = ''; });
+						}
+					} catch (err) {
+						links.forEach(link => { link.style.display = ''; });
+						alert(err.message || err);
+					} finally {
+						progress.remove();
+						toolbar?.removeAttribute('aria-busy');
+					}
+				}
 
-			script.Append("});"); //end ajax
-			script.Append("}"); // end confirm
+				for (const trigger of triggers) {
+					trigger.addEventListener('click', onClick);
+				}
+				""";
 
-			script.Append("});");
-			//script.Append("alert('wired');");
+			ScriptManager.RegisterStartupScript(
+				this,
+				typeof(Page),
+				"thread-notify",
+				$"""
 
-			script.Append("});");
-			script.Append("});");  //end $(document).ready
-
-			ScriptManager.RegisterStartupScript(this, typeof(Page),
-				   "thread-notify", "\n<script type=\"text/javascript\" >"
-				   + script.ToString() + "</script>", false);
+				<script type="module">{script}</script>
+				""",
+				false);
 		}
 
 
