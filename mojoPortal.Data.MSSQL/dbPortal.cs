@@ -111,7 +111,7 @@ public static class DBPortal
 	{
 		var sqlCommand = $"""
 			SELECT *
-			FROM [dbo].[mp_SchemaVersion]
+			FROM {GetdbOwnerPrefix()}[mp_SchemaVersion]
 			WHERE LOWER([ApplicationName]) = @ApplicationName;
 			""";
 
